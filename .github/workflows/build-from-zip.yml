@@ -1,0 +1,46 @@
+name: Build APK from source.zip
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "source.zip"
+      - ".github/workflows/build-from-zip.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Extract Android project
+        run: |
+          test -f source.zip
+          mkdir -p project
+          unzip -q source.zip -d project
+
+      - name: Make Gradle wrapper executable
+        working-directory: project
+        run: chmod +x ./gradlew
+
+      - name: Build debug APK
+        working-directory: project
+        run: ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: VK-Cleaner-APK
+          path: project/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
